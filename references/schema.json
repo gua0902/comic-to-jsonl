@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ComicPageMirror",
+  "description": "單頁漫畫高保真客觀文字鏡像（Lossless Textual Proxy）JSONL Schema。注意：本檔供本地離線 JSON Schema 驗證器使用；內含 allOf/if-then 與 uniqueItems，勿未經轉換直接傳入不支援該子集的 API response_schema 參數。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "page_id",
+    "page",
+    "page_layout_note",
+    "scene_transition",
+    "cross_panel_notes",
+    "image_quality_note",
+    "panels"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "page_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+_p[0-9]{3,}$",
+      "description": "唯一頁面識別碼（支援多卷/多話前綴底線），例如 v01_p001 或 v01_c02_p001；尾碼數字須等於 page"
+    },
+    "page": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "頁碼（1-based）"
+    },
+    "page_layout_note": {
+      "type": "string",
+      "minLength": 1,
+      "description": "必填字串，客觀描述整頁列數、格數、比例、網點明暗與留白狀況（空白頁寫：整頁單格、無分鏡線（空白頁））"
+    },
+    "scene_transition": {
+      "type": "string",
+      "enum": [
+        "first_page",
+        "same_scene",
+        "time_skip",
+        "location_change",
+        "flashback",
+        "unknown"
+      ]
+    },
+    "cross_panel_notes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "頁內跨格互動（破格、跨格對話框尾巴、跨格旁白或視線互動等），無則為 []"
+    },
+    "image_quality_note": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "description": "模糊、遮擋、裁切等辨識疑慮；若頁內出現 [模糊 標記則不可為 null，無問題則為 null"
+    },
+    "needs_human_review": {
+      "type": "boolean",
+      "description": "可選欄位：若硬事實連 3 輪驗證仍無多數共識，標記為 true"
+    },
+    "panels": {
+      "type": "array",
+      "minItems": 1,
+      "description": "依由左至右、由上至下順序排列之分鏡陣列，每頁至少 1 格；panel_index 連續性由階段三腳本驗證",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "panel_index",
+          "position",
+          "shot_size",
+          "camera_angle",
+          "characters_present",
+          "visual_effects",
+          "visual_description",
+          "text_elements"
+        ],
+        "properties": {
+          "panel_index": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "position": {
+            "type": "string",
+            "minLength": 1,
+            "description": "必填字串，相對位置標記，例如：左上（橫跨整列）、中左、右下"
+          },
+          "shot_size": {
+            "type": "string",
+            "enum": [
+              "extreme_wide",
+              "wide",
+              "full",
+              "medium",
+              "medium_close",
+              "close_up",
+              "extreme_close_up",
+              "unknown"
+            ]
+          },
+          "camera_angle": {
+            "type": "string",
+            "enum": [
+              "eye_level",
+              "low_angle",
+              "high_angle",
+              "birds_eye",
+              "dutch_angle",
+              "unknown"
+            ]
+          },
+          "characters_present": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "入鏡角色 ID（優先使用 characters.json，未知角色用 unknown_[gender|person]_[feature]），無則為 []"
+          },
+          "visual_effects": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "背景特效，如集中線、速度線、網點變暗、留白等，無則為 []"
+          },
+          "visual_description": {
+            "type": "string",
+            "minLength": 1,
+            "description": "必填字串，客觀場記描述：人物外觀、站位、動作、表情、視線方向、環境背景與關鍵道具，禁止心理腦補與假精確距離"
+          },
+          "text_elements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "container_style",
+                "font_emphasis",
+                "speaker",
+                "is_off_screen",
+                "text"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "dialogue",
+                    "thought",
+                    "narration",
+                    "sfx",
+                    "small_note",
+                    "unknown"
+                  ]
+                },
+                "container_style": {
+                  "type": "string",
+                  "enum": [
+                    "round",
+                    "rect",
+                    "black_rect_white_text",
+                    "no_border",
+                    "thought",
+                    "shout",
+                    "dashed",
+                    "caption",
+                    "unknown"
+                  ]
+                },
+                "font_emphasis": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "large",
+                      "small",
+                      "tiny",
+                      "bold",
+                      "italic",
+                      "handwritten",
+                      "shaky"
+                    ]
+                  },
+                  "description": "字體視覺強調特徵，普通字體為 []"
+                },
+                "speaker": {
+                  "type": ["string", "null"],
+                  "minLength": 1,
+                  "description": "說話者角色 ID（characters.json 或 unknown_[gender|person]_[feature]）；narration 與 sfx 固定 null；small_note 視有無明確發言角色填角色 ID 或 null；dialogue/thought 僅在畫外音且無法歸屬時為 null"
+                },
+                "is_off_screen": {
+                  "type": "boolean",
+                  "description": "是否為畫外音或電話聲；narration 與 sfx 固定為 false"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "完整原文，保留標點與斷句，不可為空字串；不可辨識標記 [模糊] 或 [模糊:部分內容]"
+                },
+                "text_zh": {
+                  "type": ["string", "null"],
+                  "minLength": 1,
+                  "description": "可選欄位：project_config.json 未啟用時不得輸出此鍵；啟用時每筆必填（sfx 預設填 null，其餘填中文譯文），絕不覆蓋 text"
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "enum": ["narration", "sfx"]
+                      }
+                    },
+                    "required": ["type"]
+                  },
+                  "then": {
+                    "properties": {
+                      "is_off_screen": {
+                        "const": false
+                      },
+                      "speaker": {
+                        "const": null
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
